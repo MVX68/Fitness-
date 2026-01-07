@@ -33,6 +33,9 @@ dependencies:
   # Haptics & Feedback
   vibration: ^1.8.4
 
+  # iOS Live Activities (Dynamic Island)
+  live_activities: ^1.7.3
+
   # Icons
   cupertino_icons: ^1.0.6
 

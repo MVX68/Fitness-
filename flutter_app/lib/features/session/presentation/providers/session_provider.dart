@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:iron_log/core/database/database.dart';
 import 'package:iron_log/core/constants/app_constants.dart';
 import 'package:iron_log/core/utils/calculations.dart';
+import 'package:iron_log/core/utils/live_activity_manager.dart';
 
 /// Current active workout state
 class ActiveSessionState {
@@ -260,11 +262,15 @@ class RestTimerState {
   final bool isRunning;
   final int totalSeconds;
   final int remainingSeconds;
+  final String? exerciseName;
+  final int? setNumber;
 
   const RestTimerState({
     this.isRunning = false,
     this.totalSeconds = 0,
     this.remainingSeconds = 0,
+    this.exerciseName,
+    this.setNumber,
   });
 
   double get progress {
@@ -276,11 +282,15 @@ class RestTimerState {
     bool? isRunning,
     int? totalSeconds,
     int? remainingSeconds,
+    String? exerciseName,
+    int? setNumber,
   }) {
     return RestTimerState(
       isRunning: isRunning ?? this.isRunning,
       totalSeconds: totalSeconds ?? this.totalSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+      exerciseName: exerciseName ?? this.exerciseName,
+      setNumber: setNumber ?? this.setNumber,
     );
   }
 }
@@ -289,9 +299,20 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
   Timer? _timer;
   Function()? onComplete;
 
-  RestTimerNotifier() : super(const RestTimerState());
+  RestTimerNotifier() : super(const RestTimerState()) {
+    // Initialize Live Activities on iOS
+    if (Platform.isIOS) {
+      liveActivityManager.init();
+    }
+  }
 
-  void start(int seconds, {Function()? onComplete}) {
+  /// Start timer with Live Activity support
+  void start(
+    int seconds, {
+    Function()? onComplete,
+    String? exerciseName,
+    int? setNumber,
+  }) {
     _timer?.cancel();
     this.onComplete = onComplete;
 
@@ -299,14 +320,23 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
       isRunning: true,
       totalSeconds: seconds,
       remainingSeconds: seconds,
+      exerciseName: exerciseName,
+      setNumber: setNumber,
     );
+
+    // Start Live Activity on iOS
+    _startLiveActivity();
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (state.remainingSeconds <= 1) {
         stop();
         this.onComplete?.call();
       } else {
-        state = state.copyWith(remainingSeconds: state.remainingSeconds - 1);
+        final newRemaining = state.remainingSeconds - 1;
+        state = state.copyWith(remainingSeconds: newRemaining);
+
+        // Update Live Activity every second
+        _updateLiveActivity(newRemaining);
       }
     });
   }
@@ -317,21 +347,54 @@ class RestTimerNotifier extends StateNotifier<RestTimerState> {
       totalSeconds: state.totalSeconds + seconds,
       remainingSeconds: state.remainingSeconds + seconds,
     );
+
+    // Update Live Activity with new time
+    _updateLiveActivity(state.remainingSeconds);
   }
 
   void stop() {
     _timer?.cancel();
+    _endLiveActivity();
     state = const RestTimerState();
   }
 
   void skip() {
     _timer?.cancel();
+    _endLiveActivity();
     state = const RestTimerState();
+  }
+
+  // ==================== LIVE ACTIVITY HELPERS ====================
+
+  Future<void> _startLiveActivity() async {
+    if (!Platform.isIOS) return;
+
+    await liveActivityManager.startRestTimer(
+      totalSeconds: state.totalSeconds,
+      remainingSeconds: state.remainingSeconds,
+      exerciseName: state.exerciseName ?? 'Repos',
+      setNumber: state.setNumber ?? 1,
+    );
+  }
+
+  Future<void> _updateLiveActivity(int remainingSeconds) async {
+    if (!Platform.isIOS) return;
+
+    await liveActivityManager.updateRestTimer(
+      remainingSeconds: remainingSeconds,
+      totalSeconds: state.totalSeconds,
+    );
+  }
+
+  Future<void> _endLiveActivity() async {
+    if (!Platform.isIOS) return;
+    await liveActivityManager.endActivity();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _endLiveActivity();
     super.dispose();
   }
 }

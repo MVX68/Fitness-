@@ -7,14 +7,20 @@ import 'package:iron_log/features/session/presentation/providers/session_provide
 
 class SetInputCard extends ConsumerStatefulWidget {
   final String exerciseId;
+  final String exerciseName;
   final int setNumber;
   final bool isUnilateral;
   final int defaultRest;
-  final Function(int defaultRestSeconds) onSetAdded;
+  final void Function({
+    required int defaultRestSeconds,
+    required String exerciseName,
+    required int setNumber,
+  }) onSetAdded;
 
   const SetInputCard({
     super.key,
     required this.exerciseId,
+    required this.exerciseName,
     required this.setNumber,
     required this.isUnilateral,
     required this.defaultRest,
@@ -114,8 +120,12 @@ class _SetInputCardState extends ConsumerState<SetInputCard> {
           tags: _tags,
         );
 
-    // Trigger callback with rest time
-    widget.onSetAdded(widget.defaultRest);
+    // Trigger callback with rest time and exercise info for Live Activity
+    widget.onSetAdded(
+      defaultRestSeconds: widget.defaultRest,
+      exerciseName: widget.exerciseName,
+      setNumber: widget.setNumber,
+    );
 
     // Reset for next set (keep same values for quick logging)
     setState(() {

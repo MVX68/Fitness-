@@ -136,10 +136,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen> {
     );
   }
 
-  void _onSetAdded(int defaultRestSeconds) {
-    // Start rest timer
+  void _onSetAdded({
+    required int defaultRestSeconds,
+    required String exerciseName,
+    required int setNumber,
+  }) {
+    // Start rest timer with Live Activity support
     ref.read(restTimerProvider.notifier).start(
       defaultRestSeconds,
+      exerciseName: exerciseName,
+      setNumber: setNumber,
       onComplete: () {
         Haptics.timerEnd();
       },
@@ -317,7 +323,11 @@ class _StatItem extends StatelessWidget {
 class _ExerciseSetsSection extends ConsumerStatefulWidget {
   final String exerciseId;
   final ActiveSessionState sessionState;
-  final Function(int defaultRestSeconds) onSetAdded;
+  final void Function({
+    required int defaultRestSeconds,
+    required String exerciseName,
+    required int setNumber,
+  }) onSetAdded;
 
   const _ExerciseSetsSection({
     required this.exerciseId,
@@ -388,6 +398,7 @@ class _ExerciseSetsSectionState extends ConsumerState<_ExerciseSetsSection> {
         // New set input
         SetInputCard(
           exerciseId: widget.exerciseId,
+          exerciseName: exercise.name,
           setNumber: sets.length + 1,
           isUnilateral: exercise.isUnilateral,
           defaultRest: exercise.defaultRest,

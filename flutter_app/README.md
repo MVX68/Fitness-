@@ -13,6 +13,7 @@ Application de musculation haute performance avec le principe de "Friction Cogni
 - [x] Crash recovery (session state persisté)
 - [x] Feedback haptique
 - [x] Support unilatéral (poids par main)
+- [x] **iOS Live Activities (Dynamic Island)** - Timer visible sur l'écran de verrouillage et dans la Dynamic Island
 
 ## Prérequis
 
@@ -91,6 +92,23 @@ dart run build_runner watch
 ### Crash Recovery
 - `session_state` table persiste l'état de l'UI
 - Position de scroll, inputs en cours, timer
+
+### iOS Live Activities (Dynamic Island)
+Le timer de repos s'affiche dans la Dynamic Island (iPhone 14 Pro+) et sur l'écran de verrouillage (iOS 16.1+).
+
+```
+┌─────────────────────────────────────┐
+│  Dynamic Island (Expanded)          │
+│  ┌─────────────────────────────┐   │
+│  │ ⏱ Repos          Série 3   │   │
+│  │         2:34                │   │
+│  │  ═══════════════░░░░       │   │
+│  │     Développé Couché        │   │
+│  └─────────────────────────────┘   │
+└─────────────────────────────────────┘
+```
+
+**Configuration requise:** Voir `ios/LIVE_ACTIVITIES_SETUP.md`
 
 ## Formules de Calcul
 
